@@ -5,11 +5,12 @@ set args $argv
 set project_name [lindex $args 0]
 set project_dir  [lindex $args 1]
 set ic_part      [lindex $args 2]
+set board_part   [lindex $args 3]
 
 #create_project $project_name $project_dir -part xc7z010clg400-1
 create_project $project_name $project_dir -part $ic_part
 
-set_property board_part digilentinc.com:zybo-z7-10:part0:1.0 [current_project]
+set_property board_part $board_part [current_project]
 
 set src_fileset "sources_1"
 

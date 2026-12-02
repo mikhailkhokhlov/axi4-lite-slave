@@ -3,6 +3,7 @@
 project_name="axi4lite_hw_test"
 project_dir="./axi4lite_hw_test"
 ic_part="xc7z010clg400-1"
+board_part="digilentinc.com:zybo-z7-10:part0:1.2"
 
 ps7_init_script="ps7_init.tcl"
 hw_design_wrapper="design_1_wrapper.hdf"
@@ -15,7 +16,7 @@ echo
 echo "Create and build Vivado project"
 echo
 
-vivado -mode batch -source ${create_project_script} -tclargs ${project_name} ${project_dir} ${ic_part}
+vivado -mode batch -source ${create_project_script} -tclargs ${project_name} ${project_dir} ${ic_part} ${board_part}
 
 if [[ $? -eq 0 ]]; then
   echo "$create_project_script script executed successfully."
