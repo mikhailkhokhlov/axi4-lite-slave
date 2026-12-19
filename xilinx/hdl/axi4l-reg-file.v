@@ -64,6 +64,8 @@ module axi4l_reg_file
     wire [ 3:0] read_addr;
     wire        read_addr_valid;
     wire [31:0] read_data;
+    wire        read_data_valid;
+    wire        read_data_error;
 
     s_axi4l_rd_channel slave_read_channel(
         .i_axi_clock        ( i_axi_clock        ),
@@ -79,18 +81,22 @@ module axi4l_reg_file
         .i_axi_rdata_ready  ( i_axi_rdata_ready  ),
         .o_raddr            ( read_addr          ),
         .o_raddr_valid      ( read_addr_valid    ),
-        .i_rdata            ( read_data          )
+        .i_rdata            ( read_data          ),
+        .i_rdata_valid      ( read_data_valid    ),
+        .i_rdata_error      ( read_data_error    )
     );
 
     reg_file_4x32 reg_file0(
-        .i_clock        ( i_axi_clock      ),
-        .i_aresetn      ( i_axi_aresetn    ),
-        .i_write_data   ( write_data       ),
-        .i_write_addr   ( write_addr       ),
-        .i_write_enable ( write_data_valid ),
-        .i_read_addr    ( read_addr        ),
-        .i_read_enable  ( read_addr_valid  ),
-        .o_read_data    ( read_data        )
+        .i_clock           ( i_axi_clock      ),
+        .i_aresetn         ( i_axi_aresetn    ),
+        .i_write_data      ( write_data       ),
+        .i_write_addr      ( write_addr       ),
+        .i_write_enable    ( write_data_valid ),
+        .i_read_addr       ( read_addr        ),
+        .i_read_enable     ( read_addr_valid  ),
+        .o_read_data       ( read_data        ),
+        .o_read_data_valid ( read_data_valid  ),
+        .o_read_data_error ( read_data_error  )
     );
 
 endmodule

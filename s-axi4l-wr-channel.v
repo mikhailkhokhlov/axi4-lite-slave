@@ -36,6 +36,9 @@ module s_axi4l_wr_channel #(parameter AXI_DATA_WIDTH = 32,
   localparam WAIT_FOR_WDATA_VALID = 2'b11;
   localparam BRESP                = 2'b00;
 
+  localparam [1:0] AXI_RESP_OKAY   = 2'b00;
+  localparam [1:0] AXI_RESP_SLVERR = 2'b10;
+
   reg [1:0]                     reg_state;
   reg [1:0]                     next_state;
 
@@ -60,9 +63,9 @@ module s_axi4l_wr_channel #(parameter AXI_DATA_WIDTH = 32,
 
   dff_async_rst_n #(.WIDTH(AXI_ADDR_WIDTH)) ff_awaddr( .i_clock    ( i_axi_clock   ),
                                                        .i_areset_n ( i_axi_aresetn ),
-                                                       .en         ( awaddr_hs     ),
-                                                       .d          ( next_awaddr   ),
-                                                       .q          ( axi_awaddr    ));
+                                                       .i_en       ( awaddr_hs     ),
+                                                       .i_d        ( next_awaddr   ),
+                                                       .o_q        ( axi_awaddr    ));
 
   wire                          wdata_valid;
   wire                          wdata_ready;
@@ -85,9 +88,9 @@ module s_axi4l_wr_channel #(parameter AXI_DATA_WIDTH = 32,
 
   dff_async_rst_n #(.WIDTH(AXI_DATA_WIDTH)) ff_wdata( .i_clock    ( i_axi_clock   ),
                                                       .i_areset_n ( i_axi_aresetn ),
-                                                      .en         ( wdata_hs      ),
-                                                      .d          ( next_wdata    ),
-                                                      .q          ( axi_wdata     ));
+                                                      .i_en       ( wdata_hs      ),
+                                                      .i_d        ( next_wdata    ),
+                                                      .o_q        ( axi_wdata     ));
 
   wire                          wstrb_valid;
   wire                          wstrb_ready;
@@ -110,16 +113,16 @@ module s_axi4l_wr_channel #(parameter AXI_DATA_WIDTH = 32,
 
   dff_async_rst_n #(.WIDTH(AXI_STRB_WIDTH)) ff_wstrb( .i_clock    ( i_axi_clock   ),
                                                       .i_areset_n ( i_axi_aresetn ),
-                                                      .en         ( wstrb_hs      ),
-                                                      .d          ( next_wstrb    ),
-                                                      .q          ( axi_wstrb     ));
+                                                      .i_en       ( wstrb_hs      ),
+                                                      .i_d        ( next_wstrb    ),
+                                                      .o_q        ( axi_wstrb     ));
 
   wire [1:0] bresp; 
   wire       bresp_valid;
   wire       bresp_ready;
 
-  assign bresp_valid = (reg_state == BRESP) ? 1'b1  : 1'b0;
-  assign bresp       = (reg_state == BRESP) ? 2'b00 : 2'b10; //TODO: OKEY, SLVERR
+  assign bresp_valid = (reg_state == BRESP) ? 1'b1 : 1'b0;
+  assign bresp       = (reg_state == BRESP) ? AXI_RESP_OKAY : AXI_RESP_SLVERR;
 
   skid_buffer #(.DWIDTH(2)) bresp_buff(.i_clock      ( i_axi_clock   ),
                                        .i_areset_n   ( i_axi_aresetn ),

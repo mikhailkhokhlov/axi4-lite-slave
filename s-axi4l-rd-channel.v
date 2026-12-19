@@ -25,11 +25,17 @@ module s_axi4l_rd_channel #(parameter AXI_DATA_WIDTH = 32,
                             // register input signals
                             output wire [(AXI_ADDR_WIDTH - 1):0] o_raddr,
                             output wire                          o_raddr_valid,
-                            input  wire [(AXI_DATA_WIDTH - 1):0] i_rdata);
+                            input  wire [(AXI_DATA_WIDTH - 1):0] i_rdata,
+                            input  wire                          i_rdata_valid,
+                            input  wire                          i_rdata_error);
 
-  localparam IDLE       = 2'b00;
-  localparam RADDR_RECV = 2'b01;
-  localparam RRESP      = 2'b10;
+  localparam IDLE       = 3'b000;
+  localparam RADDR_RECV = 3'b001;
+  localparam RRESP_OK   = 3'b010;
+  localparam RRESP_ERR  = 3'b100;
+
+  localparam [1:0] AXI_RESP_OKAY   = 2'b00;
+  localparam [1:0] AXI_RESP_SLVERR = 2'b10;
 
   reg [1:0] reg_state;
   reg [1:0] next_state;
@@ -48,9 +54,10 @@ module s_axi4l_rd_channel #(parameter AXI_DATA_WIDTH = 32,
   always @(*) begin
     next_state = reg_state;
     case (reg_state)
-      IDLE:       next_state = ( i_axi_araddr_valid ? RADDR_RECV : IDLE  );
-      RADDR_RECV: next_state = RRESP;
-      RRESP:      next_state = ( i_axi_rdata_ready  ? IDLE       : RRESP );
+      IDLE:       next_state = ( i_axi_araddr_valid ? RADDR_RECV : IDLE      );
+      RADDR_RECV: next_state = ( i_rdata_valid      ? RRESP_OK   : ( i_rdata_error ? RRESP_ERR : RADDR_RECV ) );
+      RRESP_OK:   next_state = ( i_axi_rdata_ready  ? IDLE       : RRESP_OK  );
+      RRESP_ERR:  next_state = ( i_axi_rdata_ready  ? IDLE       : RRESP_ERR );
     endcase
   end
 
@@ -58,24 +65,24 @@ module s_axi4l_rd_channel #(parameter AXI_DATA_WIDTH = 32,
 
   dff_async_rst_n #(.WIDTH(AXI_ADDR_WIDTH)) ff_raddr( .i_clock    ( i_axi_clock   ),
                                                       .i_areset_n ( i_axi_aresetn ),
-                                                      .en         ( raddr_hs      ),
-                                                      .d          ( i_axi_araddr  ),
-                                                      .q          ( raddr         ));
+                                                      .i_en       ( raddr_hs      ),
+                                                      .i_d        ( i_axi_araddr  ),
+                                                      .o_q        ( raddr         ));
 
   dff_async_rst_n #(.WIDTH(AXI_DATA_WIDTH)) ff_rdata( .i_clock    ( i_axi_clock   ),
                                                       .i_areset_n ( i_axi_aresetn ),
-                                                      .en         ( o_raddr_valid ),
-                                                      .d          ( i_rdata       ),
-                                                      .q          ( rdata         ));
+                                                      .i_en       ( o_raddr_valid ),
+                                                      .i_d        ( i_rdata       ),
+                                                      .o_q        ( rdata         ));
 
   assign o_axi_araddr_ready = (reg_state == IDLE) ? 1'b1 : 1'b0;
 
   assign o_raddr_valid = (reg_state == RADDR_RECV) ? 1'b1  : 1'b0;
   assign o_raddr       = (reg_state == RADDR_RECV) ? raddr : {AXI_ADDR_WIDTH{1'b0}};
 
-  assign o_axi_rdata       = (reg_state == RRESP) ? rdata : {AXI_DATA_WIDTH{1'b0}};
-  assign o_axi_rdata_valid = (reg_state == RRESP) ? 1'b1  : 1'b0;
-  assign o_axi_rresp       = (reg_state == RRESP) ? 2'b00 : 2'b10; // OKEY, SLVERR
+  assign o_axi_rdata_valid = (reg_state == RRESP_OK || reg_state == RRESP_ERR) ? 1'b1 : 1'b0;
+  assign o_axi_rdata       = (reg_state == RRESP_OK) ? rdata : {AXI_DATA_WIDTH{1'b0}};
+  assign o_axi_rresp       = (reg_state == RRESP_OK) ? AXI_RESP_OKAY : ( (reg_state == RRESP_ERR) ? AXI_RESP_SLVERR : AXI_RESP_OKAY );
 
 endmodule
 

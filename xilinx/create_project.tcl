@@ -15,12 +15,12 @@ set_property board_part $board_part [current_project]
 set src_fileset "sources_1"
 
 add_files -fileset $src_fileset ../dff-async-rst-n.v
+add_files -fileset $src_fileset ../skid-buffer.v
 add_files -fileset $src_fileset ../s-axi4l-rd-channel.v
 add_files -fileset $src_fileset ../s-axi4l-wr-channel.v
-add_files -fileset $src_fileset ../skid-buffer.v
+add_files -fileset $src_fileset hdl/reg-file-4x32.v
 add_files -fileset $src_fileset hdl/axi4l-reg-file.v
 add_files -fileset $src_fileset hdl/reg-file-wrapper.v
-add_files -fileset $src_fileset hdl/reg-file-4x32.v
 add_files -fileset $src_fileset bd/design_1.bd
 
 update_compile_order -fileset $src_fileset

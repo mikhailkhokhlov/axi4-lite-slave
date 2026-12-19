@@ -13,7 +13,9 @@ module reg_file_4x32(
     input  wire        i_write_enable,
     input  wire [ 3:0] i_read_addr,
     input  wire        i_read_enable,
-    output wire [31:0] o_read_data
+    output wire [31:0] o_read_data,
+    output wire        o_read_data_valid,
+    output wire        o_read_data_error
 );
     reg enable [3:0];
     wire [31:0] reg_data_out [3:0];
@@ -37,9 +39,9 @@ module reg_file_4x32(
             (* DONT_TOUCH = "true" *) dff_async_rst_n #(.WIDTH(32)) ff_data( 
                 .i_clock    ( i_clock         ),
                 .i_areset_n ( i_aresetn       ),
-                .en         ( enable[i]       ),
-                .d          ( i_write_data    ),
-                .q          ( reg_data_out[i] )
+                .i_en       ( enable[i]       ),
+                .i_d        ( i_write_data    ),
+                .o_q        ( reg_data_out[i] )
             );
         end
     endgenerate
@@ -58,8 +60,9 @@ module reg_file_4x32(
         end
     end
 
-    assign o_read_data = read_data;
-
+    assign o_read_data       = read_data;
+    assign o_read_data_valid = (i_read_enable ? 1'b1 : 1'b0);
+    assign read_data_error   = 1'b0;
 endmodule
 
 `endif  // _REG_FILE_4x32_V_
