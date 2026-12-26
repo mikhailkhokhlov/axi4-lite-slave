@@ -32,16 +32,17 @@ module s_axi4l_rd_channel #(
     input  wire                          i_rdata_error
 );
 
-    localparam [1:0] IDLE       = 2'b00;
-    localparam [1:0] RADDR_RECV = 2'b01;
-    localparam [1:0] RRESP_OK   = 2'b10;
-    localparam [1:0] RRESP_ERR  = 2'b11;
+    localparam [2:0] IDLE           = 3'b000;
+    localparam [2:0] RADDR_RECV     = 3'b001;
+    localparam [2:0] WAIT_FOR_RRESP = 3'b010;
+    localparam [2:0] RRESP_OK       = 3'b011;
+    localparam [2:0] RRESP_ERR      = 3'b100;
 
     localparam [1:0] AXI_RESP_OKAY   = 2'b00;
     localparam [1:0] AXI_RESP_SLVERR = 2'b10;
 
-    reg [1:0] reg_state;
-    reg [1:0] next_state;
+    reg [2:0] reg_state;
+    reg [2:0] next_state;
 
     wire [(AXI_ADDR_WIDTH - 1):0] raddr;
     wire [(AXI_DATA_WIDTH - 1):0] rdata;
@@ -57,10 +58,11 @@ module s_axi4l_rd_channel #(
     always @(*) begin
       next_state = reg_state;
       case (reg_state)
-        IDLE:       next_state = ( i_axi_araddr_valid ? RADDR_RECV : IDLE      );
-        RADDR_RECV: next_state = ( i_rdata_valid      ? RRESP_OK   : ( i_rdata_error ? RRESP_ERR : RADDR_RECV ) );
-        RRESP_OK:   next_state = ( i_axi_rdata_ready  ? IDLE       : RRESP_OK  );
-        RRESP_ERR:  next_state = ( i_axi_rdata_ready  ? IDLE       : RRESP_ERR );
+        IDLE:           next_state = ( i_axi_araddr_valid ? RADDR_RECV : IDLE      );
+        RADDR_RECV:     next_state = ( i_rdata_valid      ? RRESP_OK   : ( i_rdata_error ? RRESP_ERR : WAIT_FOR_RRESP ) );
+        WAIT_FOR_RRESP: next_state = ( i_rdata_valid      ? RRESP_OK   : ( i_rdata_error ? RRESP_ERR : WAIT_FOR_RRESP ) );
+        RRESP_OK:       next_state = ( i_axi_rdata_ready  ? IDLE       : RRESP_OK  );
+        RRESP_ERR:      next_state = ( i_axi_rdata_ready  ? IDLE       : RRESP_ERR );
       endcase
     end
 
@@ -77,7 +79,7 @@ module s_axi4l_rd_channel #(
     dff_async_rst_n #(.WIDTH(AXI_DATA_WIDTH)) ff_rdata(
         .i_clock    ( i_axi_clock   ),
         .i_areset_n ( i_axi_aresetn ),
-        .i_en       ( o_raddr_valid ),
+        .i_en       ( i_rdata_valid ),
         .i_d        ( i_rdata       ),
         .o_q        ( rdata         )
     );
